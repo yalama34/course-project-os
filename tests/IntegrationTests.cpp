@@ -2,6 +2,7 @@
 #include "server/Server.hpp"
 #include "transport/ZmqMessageChannel.hpp"
 #include <cassert>
+#include <chrono>
 #include <iostream>
 #include <pthread.h>
 #include <stdexcept>
@@ -78,6 +79,15 @@ int main() {
             auto event = receive(alice);
             if (event.type != MessageType::PrivateMessage || event.status != ResponseStatus::Event) throw std::runtime_error("missing parallel event");
         }
+        ZmqMessageChannel malformed(context, zmq::socket_type::dealer);
+        malformed.connect(endpoint);
+        assert(malformed.send({{1, 2}}));
+        zmq::pollitem_t malformedPoll{malformed.socket().handle(), 0, ZMQ_POLLIN, 0};
+        if (zmq::poll(&malformedPoll, 1, std::chrono::milliseconds(5000)) == 0) throw std::runtime_error("malformed packet timeout");
+        MultipartMessage malformedReply;
+        assert(malformed.receive(malformedReply));
+        if (malformedReply.size() != 1 || deserializeMessage(malformedReply[0]).status != ResponseStatus::Error)
+            throw std::runtime_error("malformed packet accepted");
         request(alice, MessageType::Logout, {}, ResponseStatus::Ok);
         request(bob, MessageType::Logout, {}, ResponseStatus::Ok);
         request(eve, MessageType::Logout, {}, ResponseStatus::Ok);

@@ -4,6 +4,7 @@
 ZmqMessageChannel::ZmqMessageChannel(zmq::context_t& context, zmq::socket_type type)
     : socket_(context, type) {
     socket_.set(zmq::sockopt::linger, 0);
+    socket_.set(zmq::sockopt::sndtimeo, 1000);
 }
 
 void ZmqMessageChannel::bind(const std::string& address) { socket_.bind(address); }

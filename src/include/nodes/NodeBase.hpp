@@ -3,12 +3,14 @@
 #include "nodes/INode.hpp"
 #include "transport/ZmqPoller.hpp"
 #include <atomic>
+#include <stdexcept>
 
 class NodeBase : public INode {
 public:
     void stop() override { running_.store(false); }
     bool send(IMessageChannel& channel, const MultipartMessage& message) override {
-        return channel.send(message);
+        if (!channel.send(message)) throw std::runtime_error("channel send timed out");
+        return true;
     }
     bool receive(IMessageChannel& channel, MultipartMessage& message) override {
         return channel.receive(message, true);

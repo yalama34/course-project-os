@@ -61,7 +61,7 @@ int main(int argc, char** argv) {
                 TransportMessage message;
                 if (client.receive(message, 0)) display(message);
             }
-            if (items[1].revents & ZMQ_POLLIN) {
+            if (items[1].revents & (ZMQ_POLLIN | ZMQ_POLLERR)) {
                 char buffer[1024];
                 auto size = read(STDIN_FILENO, buffer, sizeof(buffer));
                 if (size < 0) { if (errno == EINTR) continue; throw std::system_error(errno, std::generic_category(), "read stdin"); }
